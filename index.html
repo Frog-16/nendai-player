@@ -39,7 +39,6 @@ video { width:100%; flex:1 1 0; min-height:240px; object-fit:cover; border-radiu
 #a-year { font-size:44px; font-weight:800; line-height:1.1; }
 #a-title { font-size:22px; font-weight:700; }
 .big { font-size:64px; text-align:center; margin:24px 0; }
-#yt, #yt iframe { width:100%; height:260px; border:0; }
 details { margin-top:16px; }
 summary { cursor:pointer; font-weight:600; }
 </style>
@@ -57,7 +56,6 @@ summary { cursor:pointer; font-weight:600; }
 
   <section id="play" hidden>
     <div class="big" id="face">♪</div>
-    <div id="ytbox" hidden><div id="yt"></div></div>
     <button class="main" id="go" hidden>Play the song</button>
     <button id="show">Show answer</button>
     <div id="answer" aria-live="polite" hidden>
@@ -80,7 +78,7 @@ summary { cursor:pointer; font-weight:600; }
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
 <script>
 // If a printed card's song disappears, map its old id to a new link here:
-// "4uLU6hMCjMI75M1A2tKUQC": "https://youtu.be/xxxxxxxxxxx"
+// "4uLU6hMCjMI75M1A2tKUQC": "https://open.spotify.com/track/xxxxxxxxxxxxxxxxxxxxxx"
 const REPLACE = {};
 
 const $ = id => document.getElementById(id);
@@ -90,15 +88,13 @@ const store = localStorage;
 const CLIENT_ID = "01e646b8ccce49aaaf1c129db3f6f0c9";
 const REDIRECT = location.origin + location.pathname;
 const SCOPE = "user-modify-playback-state user-read-playback-state";
-let songs = {}, song = null, stream = null, ytPlayer = null, timer = null;
+let songs = {}, song = null, stream = null;
 
 // ---------- cards ----------
 function parse(text) {
   const read = t => {
-    let m = /open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{22})/.exec(t);
-    if (m) return { type: "spotify", id: m[1] };
-    m = /(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})/.exec(t);
-    return m ? { type: "youtube", id: m[1] } : null;
+    const m = /open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{22})/.exec(t);
+    return m && { id: m[1] };
   };
   const s = read(text);
   return s && { ...(REPLACE[s.id] ? read(REPLACE[s.id]) : s), card: s.id };
@@ -199,40 +195,6 @@ async function devices() {
   say(list.length ? "Devices found: " + list.length + "." : "No device found. Open the Spotify app first.");
 }
 
-// ---------- YouTube ----------
-function loadYouTube() {
-  return new Promise(done => {
-    if (window.YT && YT.Player) return done();
-    window.onYouTubeIframeAPIReady = done;
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    document.head.append(s);
-  });
-}
-
-async function playYouTube() {
-  await loadYouTube();
-  const id = song.id;
-  for (let n = 5; n > 0; n--) {
-    say("Turn the phone face down now. Starting in " + n + ".");
-    await new Promise(r => { timer = setTimeout(r, 1000); });
-    if (!song || song.id !== id) return;
-  }
-  $("ytbox").hidden = false; $("face").hidden = true;
-  say("Playing. Keep the phone face down.");
-  ytPlayer = new YT.Player("yt", { videoId: id, playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
-    onReady: e => e.target.playVideo(),
-    onAutoplayBlocked: () => say("Tap play in the video, then turn the phone over."),
-    onError: () => say("This video cannot be played here. Skip this card.") } });
-}
-
-function closeYouTube() {
-  clearTimeout(timer);
-  if (ytPlayer) ytPlayer.destroy();
-  ytPlayer = null;
-  $("ytbox").innerHTML = '<div id="yt"></div>'; $("ytbox").hidden = true; $("face").hidden = false;
-}
-
 // ---------- buttons ----------
 const run = f => async () => { try { await f(); } catch (e) { say(e.message); } };
 
@@ -266,7 +228,6 @@ async function play() {
   const now = song;
   $("go").hidden = true;
   say("Starting the song.");
-  if (now.type === "youtube") { started = true; return playYouTube(); }
   try {
     await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + now.id] });
   } catch (e) {
@@ -286,10 +247,8 @@ $("go").onclick = run(play);
 async function showPicture(now) {
   const pic = $("a-pic");
   pic.hidden = true;
-  let link = "https://i.ytimg.com/vi/" + now.id + "/hqdefault.jpg";
-  if (now.type === "spotify") {
-    try { link = (await (await api("GET", "/tracks/" + now.id)).json()).album.images[0].url; } catch { return; }
-  }
+  let link;
+  try { link = (await (await api("GET", "/tracks/" + now.id)).json()).album.images[0].url; } catch { return; }
   if (song !== now) return;
   pic.onload = () => { pic.hidden = song !== now; };
   pic.src = link;
@@ -311,21 +270,19 @@ $("show").onclick = () => {
 let paused = false;
 const setPaused = p => { paused = p; $("pause").textContent = p ? "Continue" : "Pause"; };
 $("pause").onclick = run(async () => {
-  if (song.type === "youtube") { if (!ytPlayer) return; paused ? ytPlayer.playVideo() : ytPlayer.pauseVideo(); }
-  else await api("PUT", (paused ? "/me/player/play" : "/me/player/pause") + device());
+  await api("PUT", (paused ? "/me/player/play" : "/me/player/pause") + device());
   setPaused(!paused);
 });
 $("again").onclick = run(async () => {
-  if (song.type === "youtube") { if (ytPlayer) { ytPlayer.seekTo(0); ytPlayer.playVideo(); } }
-  else await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
+  await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
   setPaused(false);
 });
 $("next").onclick = () => { fullScreen(); run(nextCard)(); };
 async function nextCard() {
-  const old = song, stop = started && !paused;
-  song = null; started = false; closeYouTube(); setPaused(false); hideAnswer();
+  const stop = started && !paused;
+  song = null; started = false; setPaused(false); hideAnswer();
   $("play").hidden = true; $("scan").hidden = false; say("");
-  if (old.type === "spotify" && stop) await api("PUT", "/me/player/pause" + device()).catch(() => {});
+  if (stop) await api("PUT", "/me/player/pause" + device()).catch(() => {});
   await startCamera();
 }
 $("login").onclick = run(login);

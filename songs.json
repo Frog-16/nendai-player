@@ -111,14 +111,6 @@
 "theme": "Film theme",
 "year": "1979"
 },
-"Mpmr5UCkZvM": {
-"title": "Tobe! Gundam",
-"title_jp": "翔べ!ガンダム",
-"artist": "Koh Ikeda",
-"anime": "Mobile Suit Gundam",
-"theme": "Opening",
-"year": "1979"
-},
 "4tHEQ5yfhaLuSAUzeIfacV": {
 "title": "Mayonaka no Door (Stay With Me)",
 "title_jp": "真夜中のドア",
@@ -166,14 +158,6 @@
 "anime": "Urusei Yatsura",
 "theme": "Opening 1",
 "year": "1981"
-},
-"x4scqkonxEw": {
-"title": "Kinnikuman Go Fight!",
-"title_jp": "キン肉マン Go Fight!",
-"artist": "Akira Kushida",
-"anime": "Kinnikuman",
-"theme": "Opening",
-"year": "1983"
 },
 "1jbD6sBp1U7nQVfIm9QuvE": {
 "title": "CAT'S EYE",
@@ -255,14 +239,6 @@
 "theme": "Film theme",
 "year": "1986"
 },
-"9ENe0FsMvqo": {
-"title": "Pegasus Fantasy",
-"title_jp": "ペガサス幻想",
-"artist": "MAKE-UP",
-"anime": "Saint Seiya",
-"theme": "Opening",
-"year": "1986"
-},
 "0OWgeWt4Vy4niKdHbMKS3x": {
 "title": "My Revolution",
 "title_jp": "My Revolution",
@@ -278,14 +254,6 @@
 "anime": "Maison Ikkoku",
 "theme": "Opening 1",
 "year": "1986"
-},
-"RYC71PAuIKE": {
-"title": "Linda Linda",
-"title_jp": "リンダリンダ",
-"artist": "THE BLUE HEARTS",
-"anime": "J-Pop",
-"theme": "",
-"year": "1987"
 },
 "5Uou3BV89hXBP4v5ooaezi": {
 "title": "Get Wild",
@@ -559,22 +527,6 @@
 "theme": "Ending 3",
 "year": "1996"
 },
-"bKxlPHlLOt4": {
-"title": "Mune ga Dokidoki",
-"title_jp": "胸がドキドキ",
-"artist": "THE HIGH-LOWS",
-"anime": "Detective Conan",
-"theme": "Opening 1",
-"year": "1996"
-},
-"2IwalA2_aMg": {
-"title": "TACTICS",
-"title_jp": "TACTICS",
-"artist": "THE YELLOW MONKEY",
-"anime": "Rurouni Kenshin",
-"theme": "Ending 1",
-"year": "1996"
-},
 "2NFKSwzaNKXAqBqlXgeTEo": {
 "title": "LA・LA・LA LOVE SONG",
 "title_jp": "LA・LA・LA LOVE SONG",
@@ -823,14 +775,6 @@
 "theme": "Opening 1",
 "year": "1999"
 },
-"32JTFI0alPk": {
-"title": "Butter-Fly",
-"title_jp": "Butter-Fly",
-"artist": "Koji Wada",
-"anime": "Digimon Adventure",
-"theme": "Opening",
-"year": "1999"
-},
 "25RVjpIavB9BlV3QSuLKGb": {
 "title": "Driver's High",
 "title_jp": "Driver's High",
@@ -845,14 +789,6 @@
 "artist": "Maaya Sakamoto",
 "anime": "Cardcaptor Sakura",
 "theme": "Opening 3",
-"year": "1999"
-},
-"BWG_OOCRoQo": {
-"title": "Ojamajo Carnival!!",
-"title_jp": "おジャ魔女カーニバル!!",
-"artist": "MAHO-Dou",
-"anime": "Ojamajo Doremi",
-"theme": "Opening",
 "year": "1999"
 },
 "1y8cNFVQOzeAGMESmmnGnt": {
@@ -1015,14 +951,6 @@
 "theme": "Ending (original version)",
 "year": "2001"
 },
-"6Bosj_gedCA": {
-"title": "Wind",
-"title_jp": "Wind",
-"artist": "Akeboshi",
-"anime": "Naruto",
-"theme": "Ending 1",
-"year": "2002"
-},
 "6eF5LeVfS3p1pykPj7cN79": {
 "title": "Der größte Träumer",
 "title_jp": "Der größte Träumer",
@@ -1102,14 +1030,6 @@
 "anime": "One Piece",
 "theme": "Opening 3",
 "year": "2002"
-},
-"jB6PAfKhbW8": {
-"title": "Kasabuta",
-"title_jp": "カサブタ",
-"artist": "Hidenori Chiwata",
-"anime": "Zatch Bell!",
-"theme": "Opening",
-"year": "2003"
 },
 "4fKjIzm80Rpf4EUAt96hW2": {
 "title": "Kanashimi wo Yasashisa ni",
@@ -1293,14 +1213,6 @@
 "artist": "Sukima Switch",
 "anime": "One Week Friends",
 "theme": "Ending (original version)",
-"year": "2004"
-},
-"my7Rtb6ToZ4": {
-"title": "ignited",
-"title_jp": "ignited",
-"artist": "T.M.Revolution",
-"anime": "Mobile Suit Gundam SEED Destiny",
-"theme": "Opening 1",
 "year": "2004"
 },
 "2aDi7Lxx2z76E1K6CupJzw": {
@@ -1845,14 +1757,6 @@
 "artist": "Golden Bomber",
 "anime": "J-Pop",
 "theme": "",
-"year": "2009"
-},
-"5CSNv9MNEC4": {
-"title": "Don't say \"lazy\"",
-"title_jp": "Don't say \"lazy\"",
-"artist": "Ho-kago Tea Time",
-"anime": "K-On!",
-"theme": "Ending",
 "year": "2009"
 },
 "0lq6kk48mUTVmIhzh8JPjQ": {
@@ -3469,14 +3373,6 @@
 "artist": "LiSA",
 "anime": "Demon Slayer: Mugen Train (TV)",
 "theme": "Opening",
-"year": "2021"
-},
-"R3V4sAXUJ-g": {
-"title": "U",
-"title_jp": "U",
-"artist": "millennium parade x Belle",
-"anime": "Belle",
-"theme": "Film theme",
 "year": "2021"
 },
 "7nF9c1EmRF3BNAtKDCwUAK": {
