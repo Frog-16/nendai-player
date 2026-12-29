@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EA">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NENDAI">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex">
 <title>NENDAI player</title>
 <style>
@@ -10,7 +16,13 @@
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 body { margin:0; min-height:100dvh; background:var(--paper); color:var(--ink); font:17px/1.45 system-ui,sans-serif; }
-main { max-width:460px; margin:auto; padding:20px; }
+main { max-width:560px; min-height:100dvh; margin:auto; display:flex; flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+#scan, #play { flex:1; display:flex; flex-direction:column; justify-content:flex-end; }
+#face { margin:auto; }
+#play:has(#answer:not([hidden])) #face { display:none; }
+/* While scanning or playing, only the game is on screen. Settings return if a song cannot start. */
+main:has(#cam:not([hidden])) :is(h1, #setup), main:has(#play:not([hidden])) h1, main:has(#play:not([hidden]) #go[hidden]) #setup { display:none; }
 h1 { font-size:26px; margin:0 0 16px; letter-spacing:.04em; }
 button, .file { font:600 18px system-ui,sans-serif; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; display:block; text-align:center; }
 button.main { background:var(--coral); color:#fff; font-size:22px; padding:20px; }
@@ -18,7 +30,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .file:focus-wit
 input[type=text], select { font:16px system-ui,sans-serif; width:100%; padding:12px; border:2px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); }
 input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
 label { display:block; margin:12px 0 4px; font-weight:600; }
-video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:18px; background:var(--ink); }
+video { width:100%; flex:1 1 0; min-height:240px; object-fit:cover; border-radius:18px; background:var(--ink); }
 #msg { min-height:1.5em; margin:12px 0; font-weight:600; }
 .row { display:flex; gap:10px; }
 #answer { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin:6px 0; text-align:center; overflow-wrap:anywhere; }
@@ -29,7 +41,7 @@ video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:18px; backgr
 .big { font-size:64px; text-align:center; margin:24px 0; }
 #yt, #yt iframe { width:100%; height:260px; border:0; }
 code { word-break:break-all; background:#fff; padding:2px 6px; border-radius:6px; }
-details { margin-top:22px; }
+details { margin-top:16px; }
 summary { cursor:pointer; font-weight:600; }
 </style>
 </head>
@@ -113,6 +125,7 @@ function found(text) {
   $("scan").hidden = true;
   $("play").hidden = false;
   hideAnswer();
+  stayAwake();
   run(play)();
   return true;
 }
@@ -228,7 +241,22 @@ function closeYouTube() {
 // ---------- buttons ----------
 const run = f => async () => { try { await f(); } catch (e) { say(e.message); } };
 
-$("start").onclick = run(startCamera);
+// Full screen hides the phone's top bar, where Spotify's notification shows the title.
+// Browsers only allow it right after a tap. iPhones do not offer it for web pages.
+function fullScreen() {
+  if (!matchMedia("(pointer: coarse)").matches || matchMedia("(display-mode: fullscreen)").matches || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.({ navigationUI: "hide" })?.catch(() => {});
+}
+
+// Keep the screen on during a card, because the lock screen shows the title too.
+let wake = null;
+async function stayAwake() {
+  if (!song || document.visibilityState !== "visible" || (wake && !wake.released)) return;
+  try { wake = await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", stayAwake);
+
+$("start").onclick = () => { fullScreen(); run(startCamera)(); };
 $("photo").onchange = run(async () => {
   const file = $("photo").files[0];
   if (!file) return;
@@ -297,13 +325,14 @@ $("again").onclick = run(async () => {
   else await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
   setPaused(false);
 });
-$("next").onclick = run(async () => {
+$("next").onclick = () => { fullScreen(); run(nextCard)(); };
+async function nextCard() {
   const old = song, stop = started && !paused;
   song = null; started = false; closeYouTube(); setPaused(false); hideAnswer();
   $("play").hidden = true; $("scan").hidden = false; say("");
   if (old.type === "spotify" && stop) await api("PUT", "/me/player/pause" + device()).catch(() => {});
   await startCamera();
-});
+}
 $("login").onclick = run(login);
 $("refresh").onclick = run(devices);
 $("dev").onchange = () => { store.device = $("dev").value; };
