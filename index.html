@@ -40,7 +40,6 @@ video { width:100%; flex:1 1 0; min-height:240px; object-fit:cover; border-radiu
 #a-title { font-size:22px; font-weight:700; }
 .big { font-size:64px; text-align:center; margin:24px 0; }
 #yt, #yt iframe { width:100%; height:260px; border:0; }
-code { word-break:break-all; background:#fff; padding:2px 6px; border-radius:6px; }
 details { margin-top:16px; }
 summary { cursor:pointer; font-weight:600; }
 </style>
@@ -71,9 +70,6 @@ summary { cursor:pointer; font-weight:600; }
 
   <details id="setup">
     <summary>Spotify settings</summary>
-    <label for="cid">Client ID</label>
-    <input type="text" id="cid" autocomplete="off" spellcheck="false">
-    <p>Redirect URI to enter in your Spotify app:<br><code id="uri"></code></p>
     <button id="login">Connect Spotify</button>
     <label for="dev">Play on</label>
     <select id="dev"><option value="">The active Spotify device</option></select>
@@ -90,6 +86,8 @@ const REPLACE = {};
 const $ = id => document.getElementById(id);
 const say = t => { $("msg").textContent = t; };
 const store = localStorage;
+// Public id of the Spotify app, not a secret. Its settings at developer.spotify.com must list this page's address.
+const CLIENT_ID = "01e646b8ccce49aaaf1c129db3f6f0c9";
 const REDIRECT = location.origin + location.pathname;
 const SCOPE = "user-modify-playback-state user-read-playback-state";
 let songs = {}, song = null, stream = null, ytPlayer = null, timer = null;
@@ -161,19 +159,16 @@ const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace
 const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
 
 async function login() {
-  const id = $("cid").value.trim();
-  if (!id) return say("Enter your Spotify Client ID first.");
-  store.cid = id;
   store.verifier = random(); store.state = random();
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(store.verifier));
   location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
-    client_id: id, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
+    client_id: CLIENT_ID, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
     state: store.state, code_challenge_method: "S256", code_challenge: b64(hash) });
 }
 
 async function token(params) {
   const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST", body: new URLSearchParams({ client_id: store.cid, ...params }) });
+    method: "POST", body: new URLSearchParams({ client_id: CLIENT_ID, ...params }) });
   if (!r.ok) { if (r.status === 400) store.removeItem("refresh"); throw Error("Spotify needs a new login. Open Spotify settings below."); }
   const j = await r.json();
   store.access = j.access_token;
@@ -338,8 +333,6 @@ $("refresh").onclick = run(devices);
 $("dev").onchange = () => { store.device = $("dev").value; };
 
 // ---------- start ----------
-$("uri").textContent = REDIRECT;
-$("cid").value = store.cid || "";
 fetch("songs.json").then(r => r.json()).then(j => { songs = j; }).catch(() => {});
 run(async () => {
   const q = new URLSearchParams(location.search);
