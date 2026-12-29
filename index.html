@@ -25,13 +25,16 @@ main { max-width:560px; min-height:100dvh; margin:auto; display:flex; flex-direc
 main:has(#cam:not([hidden])) :is(h1, #setup), main:has(#play:not([hidden])) h1, main:has(#play:not([hidden]) #go[hidden]) #setup { display:none; }
 h1 { margin:0 0 16px; }
 h1 svg { display:block; height:30px; fill:var(--ink); }
-button, .file { font:600 18px system-ui,sans-serif; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; display:block; text-align:center; }
+button { font:600 18px system-ui,sans-serif; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; display:block; text-align:center; }
 button.main { background:var(--coral); color:#fff; font-size:22px; padding:20px; }
-button:focus-visible, input:focus-visible, select:focus-visible, .file:focus-within { outline:3px solid var(--mint); outline-offset:2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--mint); outline-offset:2px; }
 input[type=text], select { font:16px system-ui,sans-serif; width:100%; padding:12px; border:2px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); }
-input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
 label { display:block; margin:12px 0 4px; font-weight:600; }
-video { width:100%; flex:1 1 0; min-height:240px; object-fit:cover; border-radius:18px; background:var(--ink); }
+/* A square view like the QR code. Only this square is scanned. */
+#view { position:relative; width:min(100%,calc(100dvh - 110px)); aspect-ratio:1; margin:auto; }
+#view:has(#cam[hidden]) { display:none; }
+video { display:block; width:100%; height:100%; object-fit:cover; border-radius:18px; background:var(--ink); }
+#view svg { position:absolute; inset:0; fill:none; stroke:#fff; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 1px #000); }
 #msg { min-height:1.5em; margin:12px 0; font-weight:600; }
 .row { display:flex; gap:10px; }
 #answer { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin:6px 0; text-align:center; overflow-wrap:anywhere; }
@@ -41,7 +44,10 @@ video { width:100%; flex:1 1 0; min-height:240px; object-fit:cover; border-radiu
 #a-title { font-size:22px; font-weight:700; }
 .big { font-size:64px; text-align:center; margin:24px 0; }
 details { margin-top:16px; }
-summary { cursor:pointer; font-weight:600; }
+summary { cursor:pointer; font-weight:600; padding:6px 0; }
+ol, ul { margin:6px 0; padding-left:24px; }
+li { margin:6px 0; }
+#uri { overflow-wrap:anywhere; font-weight:600; user-select:all; }
 </style>
 </head>
 <body>
@@ -50,9 +56,11 @@ summary { cursor:pointer; font-weight:600; }
   <p id="msg" role="status"></p>
 
   <section id="scan">
-    <video id="cam" playsinline muted hidden></video>
+    <div id="view">
+      <video id="cam" playsinline muted hidden></video>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 28V12H28M72 12H88V28M88 72V88H72M28 88H12V72"/></svg>
+    </div>
     <button class="main" id="start">Scan a card</button>
-    <label class="file">Scan from a photo<input type="file" id="photo" accept="image/*"></label>
   </section>
 
   <section id="play" hidden>
@@ -73,8 +81,29 @@ summary { cursor:pointer; font-weight:600; }
     <label for="dev">Play on</label>
     <select id="dev"><option value="">The active Spotify device</option></select>
     <button id="refresh">Find devices</button>
-    <details>
+    <details id="how">
+      <summary>How to connect</summary>
+      <p>You need Spotify Premium.</p>
+      <ol>
+        <li>Get access, once. Spotify only lets in people on this player's list. Choose one:
+          <ul>
+            <li>Ask the owner of the game to add you. They need the name and email address of your Spotify account.</li>
+            <li>Or set up your own Spotify app. The steps are below, under "Use my own Spotify app".</li>
+          </ul></li>
+        <li>Tap "Connect Spotify", log in and agree.</li>
+        <li>Open the Spotify app and start any song, so it knows which device to play on.</li>
+        <li>Come back here and tap "Scan a card".</li>
+      </ol>
+    </details>
+    <details id="ownapp">
       <summary>Use my own Spotify app</summary>
+      <ol>
+        <li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and log in.</li>
+        <li>Choose "Create app". Any name and description will do.</li>
+        <li>As Redirect URI, enter exactly:<br><span id="uri"></span></li>
+        <li>If asked which API you want to use, choose "Web API". Save the app.</li>
+        <li>Copy its Client ID, paste it here and save. Then tap "Connect Spotify".</li>
+      </ol>
       <label for="own">Client ID (never the Client Secret)</label>
       <input type="text" id="own" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="save">Save Client ID</button>
@@ -111,10 +140,10 @@ function parse(text) {
 const SIZES = [900, 640, 480, 360];  // some codes only read at certain sizes
 function decode(source, w, h, size) {
   const c = document.createElement("canvas");
-  const k = size / Math.max(w, h);
-  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const side = Math.min(w, h);
+  c.width = c.height = size;
   const g = c.getContext("2d", { willReadFrequently: true });
-  g.drawImage(source, 0, 0, c.width, c.height);
+  g.drawImage(source, (w - side) / 2, (h - side) / 2, side, side, 0, 0, c.width, c.height);
   const hit = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
   return hit && hit.data;
 }
@@ -136,13 +165,13 @@ async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 1280 } } });
   } catch {
-    say("The camera is not available. Allow camera access, or scan from a photo.");
+    say("The camera is not available. Allow it for this page in your browser settings, then tap Scan a card.");
     return;
   }
   const v = $("cam");
   v.srcObject = stream; v.hidden = false; $("start").hidden = true;
   await v.play();
-  say("Point the camera at the QR code.");
+  say("Fit the QR code inside the frame.");
   let n = 0;
   const look = () => {
     if (!stream) return;
@@ -222,15 +251,6 @@ async function stayAwake() {
 document.addEventListener("visibilitychange", stayAwake);
 
 $("start").onclick = () => { fullScreen(); run(startCamera)(); };
-$("photo").onchange = run(async () => {
-  const file = $("photo").files[0];
-  if (!file) return;
-  const img = await createImageBitmap(file);
-  let text = null;
-  for (const size of [1400, ...SIZES]) text = text || decode(img, img.width, img.height, size);
-  $("photo").value = "";
-  if (text) found(text); else say("No QR code found in that photo.");
-});
 let started = false;
 async function play() {
   const now = song;
@@ -295,6 +315,7 @@ async function nextCard() {
 }
 $("login").onclick = run(login);
 $("refresh").onclick = run(devices);
+$("uri").textContent = REDIRECT;
 $("own").value = store.client || "";
 $("save").onclick = () => {
   const id = $("own").value.trim();
@@ -316,7 +337,7 @@ run(async () => {
     store.removeItem("verifier"); store.removeItem("state");
   }
   if (store.refresh) { await devices(); say("Ready."); }
-  else { $("setup").open = true; say("Connect Spotify to begin."); }
+  else { $("setup").open = $("how").open = true; say("Connect Spotify to begin."); }
 })();
 </script>
 </body>
