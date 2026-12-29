@@ -23,6 +23,7 @@ video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:18px; backgr
 .row { display:flex; gap:10px; }
 #answer { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin:6px 0; text-align:center; overflow-wrap:anywhere; }
 #answer p { margin:4px 0; }
+#a-pic { display:block; width:min(220px,70%); aspect-ratio:1; object-fit:cover; border-radius:10px; margin:0 auto 10px; }
 #a-year { font-size:44px; font-weight:800; line-height:1.1; }
 #a-title { font-size:22px; font-weight:700; }
 .big { font-size:64px; text-align:center; margin:24px 0; }
@@ -49,6 +50,7 @@ summary { cursor:pointer; font-weight:600; }
     <button class="main" id="go" hidden>Play the song</button>
     <button id="show">Show answer</button>
     <div id="answer" aria-live="polite" hidden>
+      <img id="a-pic" alt="" hidden>
       <p id="a-year"></p><p id="a-title"></p><p id="a-jp" lang="ja"></p><p id="a-artist"></p><p id="a-anime"></p>
     </div>
     <div class="row"><button id="pause">Pause</button><button id="again">Start over</button></div>
@@ -257,11 +259,25 @@ async function play() {
 }
 $("go").onclick = run(play);
 
+// Cover art is looked up when the answer opens, so no pictures need to be stored. Without one, the text still shows.
+async function showPicture(now) {
+  const pic = $("a-pic");
+  pic.hidden = true;
+  let link = "https://i.ytimg.com/vi/" + now.id + "/hqdefault.jpg";
+  if (now.type === "spotify") {
+    try { link = (await (await api("GET", "/tracks/" + now.id)).json()).album.images[0].url; } catch { return; }
+  }
+  if (song !== now) return;
+  pic.onload = () => { pic.hidden = song !== now; };
+  pic.src = link;
+}
+
 function hideAnswer() { $("answer").hidden = true; $("show").textContent = "Show answer"; }
 $("show").onclick = () => {
   if (!$("answer").hidden) return hideAnswer();
   const a = songs[song.card];
   if (!a) return say("No answer is stored for this card. Look at the back of the card.");
+  showPicture(song);
   $("a-year").textContent = a.year;
   $("a-title").textContent = a.title;
   $("a-jp").textContent = a.title_jp === a.title ? "" : a.title_jp;
