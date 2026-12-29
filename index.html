@@ -23,7 +23,8 @@ main { max-width:560px; min-height:100dvh; margin:auto; display:flex; flex-direc
 #play:has(#answer:not([hidden])) #face { display:none; }
 /* While scanning or playing, only the game is on screen. Settings return if a song cannot start. */
 main:has(#cam:not([hidden])) :is(h1, #setup), main:has(#play:not([hidden])) h1, main:has(#play:not([hidden]) #go[hidden]) #setup { display:none; }
-h1 { font-size:26px; margin:0 0 16px; letter-spacing:.04em; }
+h1 { margin:0 0 16px; }
+h1 svg { display:block; height:30px; fill:var(--ink); }
 button, .file { font:600 18px system-ui,sans-serif; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; display:block; text-align:center; }
 button.main { background:var(--coral); color:#fff; font-size:22px; padding:20px; }
 button:focus-visible, input:focus-visible, select:focus-visible, .file:focus-within { outline:3px solid var(--mint); outline-offset:2px; }
@@ -45,7 +46,7 @@ summary { cursor:pointer; font-weight:600; }
 </head>
 <body>
 <main>
-  <h1>NENDAI</h1>
+  <h1 aria-label="NENDAI"><svg viewBox="39 -790 2481 733" aria-hidden="true"><path d="M406 -787Q412 -790 422 -790Q442 -790 450 -782Q462 -770 462 -698V-680Q461 -654 456 -528Q450 -402 447 -349Q442 -270 438 -183Q435 -123 428 -104Q421 -84 403 -84Q389 -84 373 -100Q365 -108 341 -129Q324 -142 308 -178Q279 -238 240 -305Q212 -351 184 -404Q157 -458 157 -465Q157 -471 143 -496Q129 -522 118 -536Q115 -540 113 -540Q108 -540 106 -373Q104 -171 103 -145L102 -93L81 -91H76Q60 -91 49 -102Q39 -113 39 -149Q39 -175 40 -194Q46 -473 48 -633L51 -778L67 -783Q71 -785 78 -785Q97 -785 108 -735Q118 -694 128 -673Q140 -645 140 -642Q140 -635 150 -616Q160 -596 164 -596Q169 -596 169 -585Q169 -573 192 -527Q215 -481 215 -474Q215 -468 244 -412Q274 -355 282 -346Q290 -336 304 -308Q319 -278 345 -239Q366 -207 371 -207Q373 -207 374 -209Q381 -226 390 -396Q398 -567 398 -671V-693V-732Q398 -782 406 -787ZM573 -728Q583 -739 614 -739Q652 -739 779 -732Q809 -730 828 -719Q840 -712 843 -708Q846 -703 846 -693V-686Q844 -663 841 -660Q838 -657 729 -657H620L616 -607Q612 -550 609 -525L605 -491H651Q697 -491 711 -484Q727 -476 727 -458Q727 -444 718 -434Q706 -420 665 -418Q623 -416 615 -410Q610 -406 606 -354Q602 -302 602 -251Q602 -202 606 -189Q610 -173 615 -170Q620 -166 637 -164H652Q672 -164 724 -166Q736 -167 755 -167Q786 -167 795 -160Q804 -154 804 -134Q804 -110 788 -104Q773 -97 715 -95H689Q647 -95 647 -98Q647 -100 631 -102Q613 -102 587 -114Q561 -126 552 -138Q541 -154 541 -199Q541 -242 550 -404Q560 -612 560 -654Q560 -696 562 -708Q564 -719 573 -728ZM1295 -787Q1301 -790 1311 -790Q1331 -790 1339 -782Q1351 -770 1351 -698V-680Q1350 -654 1344 -528Q1339 -402 1336 -349Q1331 -270 1327 -183Q1324 -123 1317 -104Q1310 -84 1292 -84Q1278 -84 1262 -100Q1254 -108 1230 -129Q1213 -142 1197 -178Q1168 -238 1129 -305Q1101 -351 1074 -404Q1046 -458 1046 -465Q1046 -471 1032 -496Q1018 -522 1007 -536Q1004 -540 1002 -540Q997 -540 995 -373Q993 -171 992 -145L991 -93L970 -91H965Q949 -91 938 -102Q928 -113 928 -149Q928 -175 929 -194Q935 -473 937 -633L940 -778L956 -783Q960 -785 967 -785Q986 -785 997 -735Q1007 -694 1017 -673Q1029 -645 1029 -642Q1029 -635 1039 -616Q1049 -596 1053 -596Q1058 -596 1058 -585Q1058 -573 1081 -527Q1104 -481 1104 -474Q1104 -468 1134 -412Q1163 -355 1171 -346Q1179 -336 1193 -308Q1208 -278 1234 -239Q1255 -207 1260 -207Q1262 -207 1263 -209Q1270 -226 1278 -396Q1287 -567 1287 -671V-693V-732Q1287 -782 1295 -787ZM1563 -647Q1543 -652 1518 -652H1493L1492 -616Q1491 -605 1490 -572Q1490 -539 1490 -525Q1487 -412 1487 -342Q1487 -271 1490 -220L1495 -146L1519 -149Q1546 -153 1560 -161Q1565 -164 1581 -170Q1597 -177 1602 -179Q1621 -186 1650 -216Q1679 -247 1679 -259Q1679 -267 1684 -272Q1690 -281 1702 -315Q1714 -351 1714 -394Q1714 -482 1674 -539Q1606 -634 1563 -647ZM1441 -705Q1448 -717 1464 -717Q1466 -717 1498 -715Q1548 -711 1574 -701Q1595 -693 1623 -674Q1651 -655 1662 -642Q1666 -637 1683 -623Q1699 -612 1724 -578Q1749 -543 1756 -524Q1779 -460 1779 -379Q1779 -351 1774 -324Q1768 -294 1748 -251Q1728 -208 1711 -187Q1693 -166 1652 -139Q1610 -112 1595 -112Q1587 -112 1552 -98Q1525 -87 1512 -87Q1509 -87 1487 -91Q1458 -98 1458 -107Q1458 -117 1447 -121Q1435 -124 1431 -150Q1429 -172 1429 -250Q1429 -378 1433 -538Q1437 -697 1441 -705ZM2040 -609Q2013 -633 1998 -633Q1981 -633 1963 -596Q1950 -570 1939 -520Q1928 -469 1928 -437V-416L1982 -420Q2060 -425 2073 -426Q2076 -426 2082 -426Q2107 -427 2109 -434Q2110 -437 2110 -442Q2110 -445 2106 -479Q2104 -499 2098 -512Q2091 -526 2088 -538Q2085 -555 2075 -563Q2067 -568 2067 -577Q2067 -586 2040 -609ZM1958 -684Q1980 -695 1992 -695Q2003 -695 2033 -685Q2070 -672 2084 -655Q2104 -630 2111 -624Q2121 -614 2139 -564Q2157 -513 2165 -473Q2178 -400 2187 -316Q2194 -248 2200 -197Q2206 -149 2206 -125V-116Q2206 -97 2193 -92Q2179 -85 2164 -89Q2136 -96 2136 -157Q2136 -160 2136 -168Q2137 -176 2137 -181Q2138 -194 2138 -215Q2138 -233 2136 -249Q2135 -265 2132 -285Q2129 -305 2128 -319Q2126 -344 2122 -349Q2119 -354 2103 -356Q2082 -360 2051 -360Q1994 -360 1969 -348Q1941 -336 1936 -336Q1929 -336 1923 -323Q1920 -314 1920 -266Q1920 -112 1931 -85Q1931 -84 1932 -83Q1932 -82 1932 -81Q1932 -73 1922 -65Q1912 -57 1901 -57Q1887 -57 1873 -71Q1863 -81 1861 -96Q1859 -112 1858 -177Q1857 -233 1857 -291Q1857 -324 1860 -394Q1864 -467 1885 -554Q1902 -622 1915 -646Q1928 -670 1958 -684ZM2299 -730Q2308 -742 2319 -738Q2330 -734 2422 -730Q2485 -728 2502 -724Q2520 -721 2520 -709Q2520 -706 2518 -696Q2511 -668 2454 -662L2420 -658L2421 -433Q2423 -185 2423 -176V-145L2451 -142Q2476 -139 2486 -131Q2496 -123 2496 -106Q2496 -70 2449 -69Q2443 -69 2433 -68Q2423 -68 2418 -68Q2337 -68 2310 -79Q2297 -84 2293 -90Q2289 -95 2289 -109Q2289 -145 2326 -145H2329H2335Q2344 -145 2346 -150Q2349 -154 2352 -173Q2356 -194 2360 -280Q2364 -365 2364 -408V-417Q2363 -466 2359 -560Q2355 -655 2353 -660Q2350 -667 2332 -667Q2314 -667 2302 -679Q2290 -691 2290 -707Q2290 -720 2299 -730Z"/></svg></h1>
   <p id="msg" role="status"></p>
 
   <section id="scan">
@@ -72,6 +73,12 @@ summary { cursor:pointer; font-weight:600; }
     <label for="dev">Play on</label>
     <select id="dev"><option value="">The active Spotify device</option></select>
     <button id="refresh">Find devices</button>
+    <details>
+      <summary>Use my own Spotify app</summary>
+      <label for="own">Client ID (never the Client Secret)</label>
+      <input type="text" id="own" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="save">Save Client ID</button>
+    </details>
   </details>
 </main>
 
@@ -86,6 +93,7 @@ const say = t => { $("msg").textContent = t; };
 const store = localStorage;
 // Public id of the Spotify app, not a secret. Its settings at developer.spotify.com must list this page's address.
 const CLIENT_ID = "01e646b8ccce49aaaf1c129db3f6f0c9";
+const clientId = () => store.client || CLIENT_ID;  // people outside the app's user list can enter their own
 const REDIRECT = location.origin + location.pathname;
 const SCOPE = "user-modify-playback-state user-read-playback-state";
 let songs = {}, song = null, stream = null;
@@ -158,13 +166,13 @@ async function login() {
   store.verifier = random(); store.state = random();
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(store.verifier));
   location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
-    client_id: CLIENT_ID, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
+    client_id: clientId(), response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
     state: store.state, code_challenge_method: "S256", code_challenge: b64(hash) });
 }
 
 async function token(params) {
   const r = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST", body: new URLSearchParams({ client_id: CLIENT_ID, ...params }) });
+    method: "POST", body: new URLSearchParams({ client_id: clientId(), ...params }) });
   if (!r.ok) { if (r.status === 400) store.removeItem("refresh"); throw Error("Spotify needs a new login. Open Spotify settings below."); }
   const j = await r.json();
   store.access = j.access_token;
@@ -287,6 +295,14 @@ async function nextCard() {
 }
 $("login").onclick = run(login);
 $("refresh").onclick = run(devices);
+$("own").value = store.client || "";
+$("save").onclick = () => {
+  const id = $("own").value.trim();
+  if (id && !/^[0-9a-f]{32}$/i.test(id)) return say("That is not a Client ID. It has 32 letters and numbers.");
+  if (id) store.client = id; else store.removeItem("client");
+  for (const k of ["refresh", "access", "expires"]) store.removeItem(k);  // the old login belongs to the other app
+  say(id ? "Saved. Now tap Connect Spotify." : "Back to the built-in Spotify app. Now tap Connect Spotify.");
+};
 $("dev").onchange = () => { store.device = $("dev").value; };
 
 // ---------- start ----------
