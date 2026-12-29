@@ -21,6 +21,10 @@ label { display:block; margin:12px 0 4px; font-weight:600; }
 video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:18px; background:var(--ink); }
 #msg { min-height:1.5em; margin:12px 0; font-weight:600; }
 .row { display:flex; gap:10px; }
+#answer { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px; margin:6px 0; text-align:center; overflow-wrap:anywhere; }
+#answer p { margin:4px 0; }
+#a-year { font-size:44px; font-weight:800; line-height:1.1; }
+#a-title { font-size:22px; font-weight:700; }
 .big { font-size:64px; text-align:center; margin:24px 0; }
 #yt, #yt iframe { width:100%; height:260px; border:0; }
 code { word-break:break-all; background:#fff; padding:2px 6px; border-radius:6px; }
@@ -42,7 +46,11 @@ summary { cursor:pointer; font-weight:600; }
   <section id="play" hidden>
     <div class="big" id="face">♪</div>
     <div id="ytbox" hidden><div id="yt"></div></div>
-    <button class="main" id="go">Play the song</button>
+    <button class="main" id="go" hidden>Play the song</button>
+    <button id="show">Show answer</button>
+    <div id="answer" aria-live="polite" hidden>
+      <p id="a-year"></p><p id="a-title"></p><p id="a-jp" lang="ja"></p><p id="a-artist"></p><p id="a-anime"></p>
+    </div>
     <div class="row"><button id="pause">Pause</button><button id="again">Start over</button></div>
     <button id="next">Next card</button>
   </section>
@@ -70,7 +78,7 @@ const say = t => { $("msg").textContent = t; };
 const store = localStorage;
 const REDIRECT = location.origin + location.pathname;
 const SCOPE = "user-modify-playback-state user-read-playback-state";
-let song = null, stream = null, ytPlayer = null, timer = null;
+let songs = {}, song = null, stream = null, ytPlayer = null, timer = null;
 
 // ---------- cards ----------
 function parse(text) {
@@ -81,7 +89,7 @@ function parse(text) {
     return m ? { type: "youtube", id: m[1] } : null;
   };
   const s = read(text);
-  return s && REPLACE[s.id] ? read(REPLACE[s.id]) : s;
+  return s && { ...(REPLACE[s.id] ? read(REPLACE[s.id]) : s), card: s.id };
 }
 
 const SIZES = [900, 640, 480, 360];  // some codes only read at certain sizes
@@ -102,8 +110,8 @@ function found(text) {
   stopCamera();
   $("scan").hidden = true;
   $("play").hidden = false;
-  $("go").hidden = false;
-  say("Card ready.");
+  hideAnswer();
+  run(play)();
   return true;
 }
 
@@ -228,12 +236,39 @@ $("photo").onchange = run(async () => {
   $("photo").value = "";
   if (text) found(text); else say("No QR code found in that photo.");
 });
-$("go").onclick = run(async () => {
-  if (song.type === "youtube") { $("go").hidden = true; return playYouTube(); }
-  await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
+let started = false;
+async function play() {
+  const now = song;
   $("go").hidden = true;
+  say("Starting the song.");
+  if (now.type === "youtube") { started = true; return playYouTube(); }
+  try {
+    await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + now.id] });
+  } catch (e) {
+    if (song === now) { $("go").hidden = false; throw e; }  // offer the button for another try
+    return;
+  }
+  if (song !== now) {  // "Next card" was tapped while the song was starting
+    if (!song) await api("PUT", "/me/player/pause" + device()).catch(() => {});
+    return;
+  }
+  started = true;
   say("Playing. Do not open Spotify or the notifications: they show the title.");
-});
+}
+$("go").onclick = run(play);
+
+function hideAnswer() { $("answer").hidden = true; $("show").textContent = "Show answer"; }
+$("show").onclick = () => {
+  if (!$("answer").hidden) return hideAnswer();
+  const a = songs[song.card];
+  if (!a) return say("No answer is stored for this card. Look at the back of the card.");
+  $("a-year").textContent = a.year;
+  $("a-title").textContent = a.title;
+  $("a-jp").textContent = a.title_jp === a.title ? "" : a.title_jp;
+  $("a-artist").textContent = a.artist;
+  $("a-anime").textContent = a.anime + (a.theme ? " (" + a.theme + ")" : "");
+  $("answer").hidden = false; $("show").textContent = "Hide answer";
+};
 let paused = false;
 const setPaused = p => { paused = p; $("pause").textContent = p ? "Continue" : "Pause"; };
 $("pause").onclick = run(async () => {
@@ -247,10 +282,10 @@ $("again").onclick = run(async () => {
   setPaused(false);
 });
 $("next").onclick = run(async () => {
-  const old = song, started = $("go").hidden, wasPaused = paused;
-  song = null; closeYouTube(); setPaused(false);
+  const old = song, stop = started && !paused;
+  song = null; started = false; closeYouTube(); setPaused(false); hideAnswer();
   $("play").hidden = true; $("scan").hidden = false; say("");
-  if (old.type === "spotify" && started && !wasPaused) await api("PUT", "/me/player/pause" + device()).catch(() => {});
+  if (old.type === "spotify" && stop) await api("PUT", "/me/player/pause" + device()).catch(() => {});
   await startCamera();
 });
 $("login").onclick = run(login);
@@ -260,6 +295,7 @@ $("dev").onchange = () => { store.device = $("dev").value; };
 // ---------- start ----------
 $("uri").textContent = REDIRECT;
 $("cid").value = store.cid || "";
+fetch("songs.json").then(r => r.json()).then(j => { songs = j; }).catch(() => {});
 run(async () => {
   const q = new URLSearchParams(location.search);
   if (q.has("code") || q.has("error")) {
