@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NENDAI player</title>
+<style>
+:root { --ink:#22304A; --paper:#FFF7EA; --coral:#F2705B; --mint:#8CCBB5; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100dvh; background:var(--paper); color:var(--ink); font:17px/1.45 system-ui,sans-serif; }
+main { max-width:460px; margin:auto; padding:20px; }
+h1 { font-size:26px; margin:0 0 16px; letter-spacing:.04em; }
+button, .file { font:600 18px system-ui,sans-serif; color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:14px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; display:block; text-align:center; }
+button.main { background:var(--coral); color:#fff; font-size:22px; padding:20px; }
+button:focus-visible, input:focus-visible, select:focus-visible, .file:focus-within { outline:3px solid var(--mint); outline-offset:2px; }
+input[type=text], select { font:16px system-ui,sans-serif; width:100%; padding:12px; border:2px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); }
+input[type=file] { position:absolute; opacity:0; width:1px; height:1px; }
+label { display:block; margin:12px 0 4px; font-weight:600; }
+video { width:100%; aspect-ratio:1; object-fit:cover; border-radius:18px; background:var(--ink); }
+#msg { min-height:1.5em; margin:12px 0; font-weight:600; }
+.row { display:flex; gap:10px; }
+.big { font-size:64px; text-align:center; margin:24px 0; }
+#yt, #yt iframe { width:100%; height:260px; border:0; }
+code { word-break:break-all; background:#fff; padding:2px 6px; border-radius:6px; }
+details { margin-top:22px; }
+summary { cursor:pointer; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>NENDAI</h1>
+  <p id="msg" role="status"></p>
+
+  <section id="scan">
+    <video id="cam" playsinline muted hidden></video>
+    <button class="main" id="start">Scan a card</button>
+    <label class="file">Scan from a photo<input type="file" id="photo" accept="image/*"></label>
+  </section>
+
+  <section id="play" hidden>
+    <div class="big" id="face">♪</div>
+    <div id="ytbox" hidden><div id="yt"></div></div>
+    <button class="main" id="go">Play the song</button>
+    <div class="row"><button id="pause">Pause</button><button id="again">Start over</button></div>
+    <button id="next">Next card</button>
+  </section>
+
+  <details id="setup">
+    <summary>Spotify settings</summary>
+    <label for="cid">Client ID</label>
+    <input type="text" id="cid" autocomplete="off" spellcheck="false">
+    <p>Redirect URI to enter in your Spotify app:<br><code id="uri"></code></p>
+    <button id="login">Connect Spotify</button>
+    <label for="dev">Play on</label>
+    <select id="dev"><option value="">The active Spotify device</option></select>
+    <button id="refresh">Find devices</button>
+  </details>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
+<script>
+// If a printed card's song disappears, map its old id to a new link here:
+// "4uLU6hMCjMI75M1A2tKUQC": "https://youtu.be/xxxxxxxxxxx"
+const REPLACE = {};
+
+const $ = id => document.getElementById(id);
+const say = t => { $("msg").textContent = t; };
+const store = localStorage;
+const REDIRECT = location.origin + location.pathname;
+const SCOPE = "user-modify-playback-state user-read-playback-state";
+let song = null, stream = null, ytPlayer = null, timer = null;
+
+// ---------- cards ----------
+function parse(text) {
+  const read = t => {
+    let m = /open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([A-Za-z0-9]{22})/.exec(t);
+    if (m) return { type: "spotify", id: m[1] };
+    m = /(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})/.exec(t);
+    return m ? { type: "youtube", id: m[1] } : null;
+  };
+  const s = read(text);
+  return s && REPLACE[s.id] ? read(REPLACE[s.id]) : s;
+}
+
+const SIZES = [900, 640, 480, 360];  // some codes only read at certain sizes
+function decode(source, w, h, size) {
+  const c = document.createElement("canvas");
+  const k = size / Math.max(w, h);
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(source, 0, 0, c.width, c.height);
+  const hit = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  return hit && hit.data;
+}
+
+function found(text) {
+  const s = parse(text);
+  if (!s) { say("That is not a NENDAI card."); return false; }
+  song = s;
+  stopCamera();
+  $("scan").hidden = true;
+  $("play").hidden = false;
+  $("go").hidden = false;
+  say("Card ready.");
+  return true;
+}
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 1280 } } });
+  } catch {
+    say("The camera is not available. Allow camera access, or scan from a photo.");
+    return;
+  }
+  const v = $("cam");
+  v.srcObject = stream; v.hidden = false; $("start").hidden = true;
+  await v.play();
+  say("Point the camera at the QR code.");
+  let n = 0;
+  const look = () => {
+    if (!stream) return;
+    const text = v.videoWidth && decode(v, v.videoWidth, v.videoHeight, SIZES[n++ % SIZES.length]);
+    if (text && found(text)) return;
+    setTimeout(look, 80);
+  };
+  look();
+}
+
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $("cam").hidden = true; $("start").hidden = false;
+}
+
+// ---------- Spotify ----------
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const random = () => b64(crypto.getRandomValues(new Uint8Array(48)));
+
+async function login() {
+  const id = $("cid").value.trim();
+  if (!id) return say("Enter your Spotify Client ID first.");
+  store.cid = id;
+  store.verifier = random(); store.state = random();
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(store.verifier));
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: id, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
+    state: store.state, code_challenge_method: "S256", code_challenge: b64(hash) });
+}
+
+async function token(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST", body: new URLSearchParams({ client_id: store.cid, ...params }) });
+  if (!r.ok) { if (r.status === 400) store.removeItem("refresh"); throw Error("Spotify needs a new login. Open Spotify settings below."); }
+  const j = await r.json();
+  store.access = j.access_token;
+  store.expires = Date.now() + (j.expires_in - 60) * 1000;
+  if (j.refresh_token) store.refresh = j.refresh_token;
+}
+
+async function api(method, path, body) {
+  if (!store.refresh) throw Error("Connect Spotify first, in the settings below.");
+  if (Date.now() > Number(store.expires || 0)) await token({ grant_type: "refresh_token", refresh_token: store.refresh });
+  const r = await fetch("https://api.spotify.com/v1" + path, {
+    method, headers: { Authorization: "Bearer " + store.access, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body) });
+  if (r.ok) return r;
+  if (r.status === 404) throw Error("No Spotify device found. Open the Spotify app, start any song, then come back and try again.");
+  if (r.status === 401) { store.expires = 0; throw Error("Spotify login expired. Try again."); }
+  if (r.status === 403) throw Error("Spotify refused. Check that this account has Premium and is allowed in your Spotify app.");
+  if (r.status === 429) throw Error("Spotify is limiting requests. Wait a little and try again.");
+  throw Error("Spotify error " + r.status + ".");
+}
+
+const device = () => $("dev").value ? "?device_id=" + encodeURIComponent($("dev").value) : "";
+
+async function devices() {
+  const list = (await (await api("GET", "/me/player/devices")).json()).devices.filter(d => d.id && !d.is_restricted);
+  $("dev").replaceChildren(new Option("The active Spotify device", ""), ...list.map(d => new Option(d.name, d.id)));
+  if (list.some(d => d.id === store.device)) $("dev").value = store.device;
+  say(list.length ? "Devices found: " + list.length + "." : "No device found. Open the Spotify app first.");
+}
+
+// ---------- YouTube ----------
+function loadYouTube() {
+  return new Promise(done => {
+    if (window.YT && YT.Player) return done();
+    window.onYouTubeIframeAPIReady = done;
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    document.head.append(s);
+  });
+}
+
+async function playYouTube() {
+  await loadYouTube();
+  const id = song.id;
+  for (let n = 5; n > 0; n--) {
+    say("Turn the phone face down now. Starting in " + n + ".");
+    await new Promise(r => { timer = setTimeout(r, 1000); });
+    if (!song || song.id !== id) return;
+  }
+  $("ytbox").hidden = false; $("face").hidden = true;
+  say("Playing. Keep the phone face down.");
+  ytPlayer = new YT.Player("yt", { videoId: id, playerVars: { autoplay: 1, playsinline: 1, rel: 0 }, events: {
+    onReady: e => e.target.playVideo(),
+    onAutoplayBlocked: () => say("Tap play in the video, then turn the phone over."),
+    onError: () => say("This video cannot be played here. Skip this card.") } });
+}
+
+function closeYouTube() {
+  clearTimeout(timer);
+  if (ytPlayer) ytPlayer.destroy();
+  ytPlayer = null;
+  $("ytbox").innerHTML = '<div id="yt"></div>'; $("ytbox").hidden = true; $("face").hidden = false;
+}
+
+// ---------- buttons ----------
+const run = f => async () => { try { await f(); } catch (e) { say(e.message); } };
+
+$("start").onclick = run(startCamera);
+$("photo").onchange = run(async () => {
+  const file = $("photo").files[0];
+  if (!file) return;
+  const img = await createImageBitmap(file);
+  let text = null;
+  for (const size of [1400, ...SIZES]) text = text || decode(img, img.width, img.height, size);
+  $("photo").value = "";
+  if (text) found(text); else say("No QR code found in that photo.");
+});
+$("go").onclick = run(async () => {
+  if (song.type === "youtube") { $("go").hidden = true; return playYouTube(); }
+  await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
+  $("go").hidden = true;
+  say("Playing. Do not open Spotify or the notifications: they show the title.");
+});
+let paused = false;
+const setPaused = p => { paused = p; $("pause").textContent = p ? "Continue" : "Pause"; };
+$("pause").onclick = run(async () => {
+  if (song.type === "youtube") { if (!ytPlayer) return; paused ? ytPlayer.playVideo() : ytPlayer.pauseVideo(); }
+  else await api("PUT", (paused ? "/me/player/play" : "/me/player/pause") + device());
+  setPaused(!paused);
+});
+$("again").onclick = run(async () => {
+  if (song.type === "youtube") { if (ytPlayer) { ytPlayer.seekTo(0); ytPlayer.playVideo(); } }
+  else await api("PUT", "/me/player/play" + device(), { uris: ["spotify:track:" + song.id] });
+  setPaused(false);
+});
+$("next").onclick = run(async () => {
+  const old = song, started = $("go").hidden, wasPaused = paused;
+  song = null; closeYouTube(); setPaused(false);
+  $("play").hidden = true; $("scan").hidden = false; say("");
+  if (old.type === "spotify" && started && !wasPaused) await api("PUT", "/me/player/pause" + device()).catch(() => {});
+  await startCamera();
+});
+$("login").onclick = run(login);
+$("refresh").onclick = run(devices);
+$("dev").onchange = () => { store.device = $("dev").value; };
+
+// ---------- start ----------
+$("uri").textContent = REDIRECT;
+$("cid").value = store.cid || "";
+run(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.has("code") || q.has("error")) {
+    history.replaceState(null, "", REDIRECT);
+    if (q.has("error") || q.get("state") !== store.state) throw Error("Spotify login did not finish. Try again.");
+    await token({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT, code_verifier: store.verifier });
+    store.removeItem("verifier"); store.removeItem("state");
+  }
+  if (store.refresh) { await devices(); say("Ready."); }
+  else { $("setup").open = true; say("Connect Spotify to begin."); }
+})();
+</script>
+</body>
+</html>
